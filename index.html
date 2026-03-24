@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>小红书脚本工作台</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root{--red:#FF2D55;--red-pale:#FFF0F3;--ink:#1A1218;--ink2:#4A3D44;--ink3:#8C7D85;--surf:#FAFAFA;--card:#fff;--border:#EDE5E8;--radius:14px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--surf);color:var(--ink);min-height:100vh;}
+  .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+  .sidebar{background:var(--ink);padding:0;display:flex;flex-direction:column;}
+  .logo{padding:1.5rem;border-bottom:1px solid rgba(255,255,255,0.08);}
+  .logo-title{font-family:'Noto Serif SC',serif;font-size:16px;color:#fff;font-weight:600;}
+  .logo-sub{font-size:11px;color:rgba(255,255,255,0.35);margin-top:3px;text-transform:uppercase;letter-spacing:.05em;}
+  .nav{padding:.75rem 0;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 1.5rem;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.5);border-left:2px solid transparent;transition:all .15s;}
+  .nav-item:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.04);}
+  .nav-item.active{color:#fff;border-left-color:var(--red);background:rgba(255,45,85,.08);}
+  .merchant-section{padding:.5rem 1rem 0;flex:1;overflow-y:auto;}
+  .ms-label{font-size:10px;color:rgba(255,255,255,.25);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem;padding:0 .5rem;}
+  .mpill{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;transition:background .12s;}
+  .mpill:hover{background:rgba(255,255,255,.05);}
+  .mavatar{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:#fff;flex-shrink:0;}
+  .mname{font-size:12px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mcat{font-size:10.5px;color:rgba(255,255,255,.3);}
+  .add-m{margin:1rem;padding:8px;border-radius:8px;border:1px dashed rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.4);font-size:12px;cursor:pointer;width:calc(100% - 2rem);font-family:'DM Sans',sans-serif;transition:all .15s;}
+  .add-m:hover{border-color:var(--red);color:var(--red);}
+  .main{padding:2rem 2.5rem;overflow-y:auto;}
+  .page{display:none;}.page.active{display:block;}
+  .ptitle{font-family:'Noto Serif SC',serif;font-size:21px;font-weight:600;margin-bottom:.25rem;}
+  .psub{font-size:13px;color:var(--ink3);margin-bottom:1.5rem;}
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:1.25rem;margin-bottom:12px;}
+  .clabel{font-size:12px;font-weight:500;color:var(--ink2);margin-bottom:10px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .full{grid-column:1/-1;}
+  .field label{display:block;font-size:11.5px;color:var(--ink3);margin-bottom:4px;}
+  .field input,.field textarea,.field select{width:100%;font-family:'DM Sans',sans-serif;font-size:13.5px;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--surf);color:var(--ink);outline:none;transition:border .15s;}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--red);}
+  .field textarea{resize:vertical;min-height:75px;line-height:1.6;}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;}
+  .tag{padding:5px 13px;border-radius:20px;font-size:12.5px;cursor:pointer;border:1px solid var(--border);color:var(--ink3);transition:all .12s;user-select:none;}
+  .tag:hover{border-color:var(--red);color:var(--red);}
+  .tag.on{background:var(--red-pale);border-color:var(--red);color:var(--red);font-weight:500;}
+  .btn-primary{background:var(--red);color:#fff;border:none;border-radius:10px;padding:11px 24px;font-size:14px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s;}
+  .btn-primary:hover{opacity:.88;}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--border);border-radius:10px;padding:9px 18px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;}
+  .btn-ghost:hover{border-color:var(--ink3);}
+  .brow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .out-box{background:#FFF8FA;border:1px solid #FADADD;border-radius:var(--radius);padding:1.25rem;white-space:pre-wrap;font-size:13.5px;line-height:1.85;color:var(--ink);min-height:80px;}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);animation:pu 1s infinite;}
+  .dot:nth-child(2){animation-delay:.2s;}.dot:nth-child(3){animation-delay:.4s;}
+  @keyframes pu{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+  .url-area{background:#F5F3FF;border:1px solid #C4B5FD;border-radius:var(--radius);padding:1rem;margin-bottom:12px;}
+  .url-lbl{font-size:12px;color:#4C1D95;font-weight:500;margin-bottom:6px;}
+  .hist-item{border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:10px;cursor:pointer;transition:border-color .15s;}
+  .hist-item:hover{border-color:var(--red);}
+  .hist-brand{font-size:14px;font-weight:500;}
+  .hist-meta{font-size:11.5px;color:var(--ink3);}
+  .hist-prev{font-size:12.5px;color:var(--ink3);margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .htag{display:inline-block;background:var(--red-pale);color:var(--red);font-size:11px;padding:2px 8px;border-radius:20px;margin-right:4px;}
+  .empty{text-align:center;padding:3rem 1rem;color:var(--ink3);font-size:13.5px;}
+  .mc-card{border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+  .mc-info{display:flex;align-items:center;gap:12px;}
+  .mc-av{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:#fff;}
+  .overlay{position:fixed;inset:0;background:rgba(26,18,24,.5);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--card);border-radius:18px;padding:1.75rem;width:460px;max-width:95vw;transform:translateY(10px);transition:transform .2s;}
+  .overlay.open .modal{transform:translateY(0);}
+  .modal-title{font-family:'Noto Serif SC',serif;font-size:17px;font-weight:600;margin-bottom:1.25rem;}
+  .modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:1.25rem;}
+  .hist-overlay{position:fixed;inset:0;background:rgba(26,18,24,.5);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .hist-overlay.open{opacity:1;pointer-events:all;}
+  .hist-modal{background:var(--card);border-radius:18px;padding:1.75rem;width:620px;max-width:96vw;transform:translateY(10px);transition:transform .2s;max-height:90vh;display:flex;flex-direction:column;}
+  .hist-overlay.open .hist-modal{transform:translateY(0);}
+  .hist-body{flex:1;overflow-y:auto;margin:1rem 0;}
+  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+  @media(max-width:680px){.app{grid-template-columns:1fr;}.sidebar{display:none;}.main{padding:1.25rem;}.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">脚本工作台</div>
+    <div class="logo-sub">小红书代运营工具</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="showPage('generate',this)">✦ 生成脚本</div>
+    <div class="nav-item" onclick="showPage('history',this)">◷ 历史记录</div>
+    <div class="nav-item" onclick="showPage('merchants',this)">◈ 商家档案</div>
+  </div>
+  <div class="merchant-section">
+    <div class="ms-label">商家快速切换</div>
+    <div id="sb-merchants"></div>
+  </div>
+  <button class="add-m" onclick="openAddMerchant()">＋ 添加商家</button>
+</aside>
+
+<main class="main">
+
+  <!-- Generate -->
+  <div class="page active" id="page-generate">
+    <div class="ptitle">生成视频脚本</div>
+    <div class="psub">填写商家信息，一键生成小红书爆款视频脚本</div>
+
+    <div class="card">
+      <div class="clabel">商家信息</div>
+      <div class="grid2">
+        <div class="field"><label>商家名称 *</label><input id="g-brand" placeholder="例：小熊甜品店"/></div>
+        <div class="field"><label>行业 / 品类</label><input id="g-cat" placeholder="例：烘焙、护肤"/></div>
+        <div class="field full"><label>核心产品 / 服务 *</label><input id="g-product" placeholder="例：手工曲奇礼盒"/></div>
+        <div class="field"><label>目标受众</label><input id="g-audience" placeholder="例：18-25岁女性"/></div>
+        <div class="field"><label>转化目标</label>
+          <select id="g-goal">
+            <option>引导私信咨询</option><option>引导直接下单</option>
+            <option>引导涨粉关注</option><option>引导到店消费</option>
+          </select>
+        </div>
+        <div class="field full"><label>核心卖点</label><textarea id="g-usp" placeholder="例：无添加纯天然、限量手工制作..."></textarea></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="clabel">视频风格</div>
+      <div class="tags" id="style-tags">
+        <span class="tag on" data-v="种草分享">种草分享</span>
+        <span class="tag" data-v="测评对比">测评对比</span>
+        <span class="tag" data-v="剧情反转">剧情反转</span>
+        <span class="tag" data-v="教程干货">教程干货</span>
+        <span class="tag" data-v="生活Vlog">生活 Vlog</span>
+        <span class="tag" data-v="痛点共鸣">痛点共鸣</span>
+      </div>
+      <div style="margin-top:1rem;" class="clabel">视频时长</div>
+      <div class="tags" id="dur-tags">
+        <span class="tag on" data-v="15-30秒">15–30 秒</span>
+        <span class="tag" data-v="约1分钟">约 1 分钟</span>
+        <span class="tag" data-v="2-3分钟">2–3 分钟</span>
+      </div>
+    </div>
+
+    <div class="url-area">
+      <div class="url-lbl">参考链接（可选）— 借鉴其他视频风格</div>
+      <div class="field"><input id="g-url" type="url" placeholder="https://www.xiaohongshu.com/..." style="background:#fff;border-color:#C4B5FD;"/></div>
+    </div>
+
+    <div class="brow" style="margin-bottom:1.25rem;">
+      <button class="btn-primary" id="gen-btn" onclick="doGen()">✦ 生成脚本</button>
+      <button class="btn-ghost" onclick="clearForm()">清空</button>
+    </div>
+
+    <div id="out-area" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-size:12.5px;font-weight:500;color:var(--ink2);">生成的脚本</div>
+        <div class="brow">
+          <button class="btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="doCopy()">复制</button>
+          <button class="btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="doDownload()">下载 .txt</button>
+          <button class="btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="doSave()">保存记录</button>
+        </div>
+      </div>
+      <div class="out-box" id="out-text"></div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="page" id="page-history">
+    <div class="ptitle">历史脚本记录</div>
+    <div class="psub">点击查看完整脚本内容</div>
+    <div id="hist-list"></div>
+  </div>
+
+  <!-- Merchants -->
+  <div class="page" id="page-merchants">
+    <div class="ptitle">商家档案</div>
+    <div class="psub">管理商家信息，一键载入表单</div>
+    <div style="margin-bottom:1rem;"><button class="btn-primary" onclick="openAddMerchant()">＋ 添加商家</button></div>
+    <div id="m-list"></div>
+  </div>
+
+</main>
+</div>
+
+<!-- Add Merchant Modal -->
+<div class="overlay" id="m-modal">
+  <div class="modal">
+    <div class="modal-title">添加商家档案</div>
+    <div class="grid2">
+      <div class="field"><label>商家名称 *</label><input id="m-name" placeholder="例：小熊甜品店"/></div>
+      <div class="field"><label>行业</label><input id="m-cat" placeholder="例：烘焙"/></div>
+      <div class="field full"><label>核心产品</label><input id="m-prod" placeholder="例：手工曲奇"/></div>
+      <div class="field full"><label>目标受众</label><input id="m-aud" placeholder="例：18-30岁女性"/></div>
+      <div class="field full"><label>品牌卖点</label><textarea id="m-usp" placeholder="主要卖点和差异化优势..." style="min-height:60px;"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeModal('m-modal')">取消</button>
+      <button class="btn-primary" onclick="saveMerchant()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- History Detail Modal -->
+<div class="hist-overlay" id="hd-overlay">
+  <div class="hist-modal">
+    <div class="modal-title" id="hd-title"></div>
+    <div class="hist-body"><div class="out-box" id="hd-content"></div></div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeModal('hd-overlay')">关闭</button>
+      <button class="btn-ghost" onclick="copyHist()">复制</button>
+      <button class="btn-primary" onclick="downloadHist()">下载</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS=['#FF2D55','#5B4FB8','#12B76A','#F79009','#0891B2','#7C3AED'];
+let merchants=JSON.parse(localStorage.getItem('xhs_m')||'[]');
+let history=JSON.parse(localStorage.getItem('xhs_h')||'[]');
+let lastScript='';
+let curHist=null;
+
+// Tags
+function setupTags(id){
+  document.getElementById(id).querySelectorAll('.tag').forEach(t=>{
+    t.addEventListener('click',()=>{
+      document.getElementById(id).querySelectorAll('.tag').forEach(x=>x.classList.remove('on'));
+      t.classList.add('on');
+    });
+  });
+}
+setupTags('style-tags'); setupTags('dur-tags');
+function getTag(id){const e=document.querySelector('#'+id+' .tag.on');return e?e.dataset.v:'';}
+
+// Navigation
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+  if(name==='history') renderHistory();
+  if(name==='merchants') renderMerchants();
+}
+
+// Generate
+async function doGen(){
+  const brand=document.getElementById('g-brand').value.trim();
+  const product=document.getElementById('g-product').value.trim();
+  if(!brand||!product){alert('请填写商家名称和核心产品');return;}
+  const btn=document.getElementById('gen-btn');
+  btn.disabled=true; btn.textContent='生成中…';
+  document.getElementById('out-area').style.display='block';
+  document.getElementById('out-text').innerHTML='<span class="dot"></span><span class="dot"></span><span class="dot"></span> AI 正在创作脚本…';
+
+  try{
+    const res=await fetch('/api/generate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        brand, product,
+        category:document.getElementById('g-cat').value,
+        audience:document.getElementById('g-audience').value,
+        goal:document.getElementById('g-goal').value,
+        usp:document.getElementById('g-usp').value,
+        style:getTag('style-tags'),
+        duration:getTag('dur-tags'),
+        refUrl:document.getElementById('g-url').value
+      })
+    });
+    const data=await res.json();
+    if(data.error){document.getElementById('out-text').textContent='错误：'+data.error;return;}
+    lastScript=data.script;
+    document.getElementById('out-text').textContent=lastScript;
+  }catch(e){
+    document.getElementById('out-text').textContent='生成失败，请检查网络后重试。';
+  }
+  btn.disabled=false; btn.textContent='✦ 重新生成';
+}
+
+function clearForm(){
+  ['g-brand','g-cat','g-product','g-audience','g-usp','g-url'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('out-area').style.display='none';
+}
+
+function doCopy(){
+  navigator.clipboard.writeText(lastScript).then(()=>{
+    const b=event.currentTarget; b.textContent='已复制！';
+    setTimeout(()=>b.textContent='复制',1800);
+  });
+}
+
+function doDownload(){
+  const brand=document.getElementById('g-brand').value||'脚本';
+  const blob=new Blob([lastScript],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`${brand}_脚本.txt`; a.click();
+}
+
+function doSave(){
+  if(!lastScript)return;
+  const entry={id:Date.now(),brand:document.getElementById('g-brand').value,category:document.getElementById('g-cat').value,style:getTag('style-tags'),duration:getTag('dur-tags'),script:lastScript,date:new Date().toLocaleDateString('zh-CN')};
+  history.unshift(entry); localStorage.setItem('xhs_h',JSON.stringify(history));
+  const b=event.currentTarget; b.textContent='✓ 已保存'; setTimeout(()=>b.textContent='保存记录',1800);
+}
+
+// History
+function renderHistory(){
+  const el=document.getElementById('hist-list');
+  if(!history.length){el.innerHTML='<div class="empty">还没有保存的脚本记录</div>';return;}
+  el.innerHTML=history.map((h,i)=>`<div class="hist-item" onclick="openHist(${i})"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px;"><div><div class="hist-brand">${h.brand}</div><span class="htag">${h.style}</span><span class="htag">${h.duration}</span></div><div class="hist-meta">${h.date}</div></div><div class="hist-prev">${h.script}</div></div>`).join('');
+}
+
+function openHist(i){
+  curHist=history[i];
+  document.getElementById('hd-title').textContent=`${curHist.brand} · ${curHist.date}`;
+  document.getElementById('hd-content').textContent=curHist.script;
+  document.getElementById('hd-overlay').classList.add('open');
+}
+
+function copyHist(){if(curHist)navigator.clipboard.writeText(curHist.script);}
+function downloadHist(){
+  if(!curHist)return;
+  const blob=new Blob([curHist.script],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`${curHist.brand}_脚本.txt`; a.click();
+}
+
+// Merchants
+function renderMerchants(){
+  const el=document.getElementById('m-list');
+  if(!merchants.length){el.innerHTML='<div class="empty">还没有商家档案</div>';return;}
+  el.innerHTML=merchants.map((m,i)=>`<div class="mc-card"><div class="mc-info"><div class="mc-av" style="background:${COLORS[i%COLORS.length]}">${m.name[0]}</div><div><div style="font-size:14px;font-weight:500;">${m.name}</div><div style="font-size:12px;color:var(--ink3);">${m.category||''}</div></div></div><div class="brow"><button class="btn-ghost" style="font-size:12px;padding:6px 14px;" onclick="loadM(${i})">载入</button><button class="btn-ghost" style="font-size:12px;padding:6px 14px;color:var(--red);" onclick="delM(${i})">删除</button></div></div>`).join('');
+  renderSbMerchants();
+}
+
+function renderSbMerchants(){
+  document.getElementById('sb-merchants').innerHTML=merchants.map((m,i)=>`<div class="mpill" onclick="loadM(${i});showPage('generate',document.querySelectorAll('.nav-item')[0])"><div class="mavatar" style="background:${COLORS[i%COLORS.length]}">${m.name[0]}</div><div><div class="mname">${m.name}</div><div class="mcat">${m.category||'未设置'}</div></div></div>`).join('');
+}
+
+function loadM(i){
+  const m=merchants[i];
+  document.getElementById('g-brand').value=m.name;
+  document.getElementById('g-cat').value=m.category||'';
+  document.getElementById('g-product').value=m.product||'';
+  document.getElementById('g-audience').value=m.audience||'';
+  document.getElementById('g-usp').value=m.usp||'';
+  showPage('generate',document.querySelectorAll('.nav-item')[0]);
+}
+
+function delM(i){if(!confirm('确定删除？'))return;merchants.splice(i,1);localStorage.setItem('xhs_m',JSON.stringify(merchants));renderMerchants();}
+
+function openAddMerchant(){
+  ['m-name','m-cat','m-prod','m-aud','m-usp'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-modal').classList.add('open');
+}
+
+function saveMerchant(){
+  const name=document.getElementById('m-name').value.trim();
+  if(!name){alert('请输入商家名称');return;}
+  merchants.push({name,category:document.getElementById('m-cat').value.trim(),product:document.getElementById('m-prod').value.trim(),audience:document.getElementById('m-aud').value.trim(),usp:document.getElementById('m-usp').value.trim()});
+  localStorage.setItem('xhs_m',JSON.stringify(merchants));
+  closeModal('m-modal'); renderMerchants();
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay,.hist-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+renderSbMerchants();
+</script>
+</body>
+</html>
